@@ -194,6 +194,52 @@ function SwipeableRow({
   )
 }
 
+// ───── 주차시간 입력 ([시간] 시간 [분] 분) ─────
+function DurationInput({
+  value,
+  onChange,
+  borderColor = '#bbbcc2',
+}: {
+  value: string
+  onChange: (v: string) => void
+  borderColor?: string
+}) {
+  const hourMatch = value.match(/(\d+)\s*시간/)
+  const minMatch = value.match(/(\d+)\s*분/)
+  const [hours, setHours] = useState(hourMatch ? hourMatch[1] : '')
+  const [mins, setMins] = useState(minMatch ? minMatch[1] : '')
+
+  const update = (h: string, m: string) => {
+    const parts = []
+    if (h) parts.push(`${h}시간`)
+    if (m) parts.push(`${m}분`)
+    onChange(parts.join(' '))
+  }
+
+  const numCls = `h-[36px] w-[44px] text-center text-[13px] text-[#21242c] bg-white rounded-[6px] outline-none placeholder-[#bbbcc2]`
+
+  return (
+    <div className="flex items-center gap-[4px]">
+      <input
+        type="number" min={0} placeholder="0"
+        value={hours}
+        onChange={(e) => { setHours(e.target.value); update(e.target.value, mins) }}
+        className={numCls}
+        style={{ border: `1px solid ${borderColor}` }}
+      />
+      <span className="text-[13px] text-[#21242c]">시간</span>
+      <input
+        type="number" min={0} max={59} placeholder="0"
+        value={mins}
+        onChange={(e) => { setMins(e.target.value); update(hours, e.target.value) }}
+        className={numCls}
+        style={{ border: `1px solid ${borderColor}` }}
+      />
+      <span className="text-[13px] text-[#21242c]">분</span>
+    </div>
+  )
+}
+
 // ───── 인라인 수정 행 ─────
 function EditRow({ vehicle, onSave, onCancel }: {
   vehicle: VehicleRecord
@@ -228,11 +274,9 @@ function EditRow({ vehicle, onSave, onCancel }: {
             onChange={(e) => setForm({ ...form, exitDate: e.target.value })}
             className={inputCls} />
         </div>
-        <div className="flex flex-col gap-[4px] w-[110px]">
+        <div className="flex flex-col gap-[4px]">
           <span className="text-[11px] text-[#3B82F6]">주차시간</span>
-          <input type="text" placeholder="예) 1시간 20분" value={form.parkingDuration}
-            onChange={(e) => setForm({ ...form, parkingDuration: e.target.value })}
-            className={inputCls} />
+          <DurationInput value={form.parkingDuration} onChange={(v) => setForm({ ...form, parkingDuration: v })} borderColor="#3B82F6" />
         </div>
         <div className="flex flex-col gap-[4px] w-[100px]">
           <span className="text-[11px] text-[#3B82F6]">출차여부</span>
@@ -257,7 +301,7 @@ function EditRow({ vehicle, onSave, onCancel }: {
         <div className="flex flex-col gap-[4px] w-[90px]">
           <span className="text-[11px] text-[#3B82F6]">금액 (자동)</span>
           <div className="h-[36px] px-[10px] flex items-center bg-white border border-[#eef0f2] rounded-[6px]">
-            <span className="text-[13px] text-[#21242c] font-semibold">{calcAmount(form.parkingDuration)}</span>
+            {(() => { const a = calcAmount(form.parkingDuration); return <span className={`text-[13px] font-semibold ${a === '무료' ? 'text-[#3B82F6]' : 'text-[#21242c]'}`}>{a}</span> })()}
           </div>
         </div>
       </div>
@@ -310,9 +354,7 @@ function AddRow({ onAdd, onCancel }: {
           onChange={(e) => setForm({ ...form, exitDate: e.target.value })}
           className={inputCls} style={{ width: 110 }} />
 
-        <input type="text" placeholder="예) 1시간 20분" value={form.parkingDuration}
-          onChange={(e) => setForm({ ...form, parkingDuration: e.target.value })}
-          className={inputCls} style={{ width: 110 }} />
+        <DurationInput value={form.parkingDuration} onChange={(v) => setForm({ ...form, parkingDuration: v })} />
 
         {/* 출차여부 미니 드롭다운 */}
         <div className="relative" style={{ width: 100 }}>
@@ -541,7 +583,7 @@ export default function ExitManagementPage() {
                 </div>
               </div>
 
-              <span className={`${cellCls} font-semibold`} style={ss}>{calcAmount(vehicle.parkingDuration)}</span>
+              {(() => { const a = calcAmount(vehicle.parkingDuration); return <span className={`${cellCls} font-semibold`} style={{ ...ss, color: a === '무료' ? '#3B82F6' : '#21242c' }}>{a}</span> })()}
             </div>
           </SwipeableRow>
           )
